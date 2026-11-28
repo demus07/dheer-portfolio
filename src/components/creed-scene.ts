@@ -37,6 +37,8 @@ const CELL = 0.46; // a shaft's mouth is this fraction of the screen, and has th
 
 const START = 300; // screen heights into the section where the scene takes over
 const END = 1060; // where the film fills the screen
+const PORTRAIT_FILM_REVEAL = 875;
+const PORTRAIT_DIVE_START = 950;
 
 // Camera keys, in screen heights scrolled into the section. Angles in degrees; distance and fog in
 // multiples of D0, the distance at which one world unit is one CSS pixel. The camera eases to a
@@ -67,6 +69,7 @@ export async function createScene(canvas: HTMLCanvasElement, pin: HTMLElement, p
   const vh = pin.clientHeight;
   // A phone in portrait: fewer words, fewer pixels, so the scroll stays smooth.
   const tall = vh > vw;
+  const isPhonePortrait = tall && vw <= 760;
   const dpr = Math.min(window.devicePixelRatio || 1, tall ? 1.5 : 2);
   const family = getComputedStyle(phrase[0].mask).fontFamily;
   const phraseSize = parseFloat(getComputedStyle(phrase[0].mask).fontSize);
@@ -358,7 +361,7 @@ export async function createScene(canvas: HTMLCanvasElement, pin: HTMLElement, p
     { v: 600, x: vw * 0.08, y: yTop - D0 * 0.3, z: -L * 0.74, d: 2.2, pitch: -60, yaw: 4, roll: -58, near: 2.4, far: 2.4 + gap * 6.5 },
     { v: 700, x: vw * 0.04, y: tip.y, z: -L, d: tip.d, pitch: -28, yaw: 2, roll: -76, near: 2.2, far: 2.2 + gap * 7.5 },
     { v: 800, x: 0, y: 0, z: -L, d: above, pitch: 0, yaw: 0, roll: -90, near: above - L / D0, far: above - L / D0 + 0.9 },
-    { v: 880, x: 0, y: 0, z: -L, d: above * 0.82, pitch: 0, yaw: 0, roll: -90, near: above * 0.82 - L / D0, far: above * 0.82 - L / D0 + 1.1 },
+    { v: isPhonePortrait ? PORTRAIT_DIVE_START : 880, x: 0, y: 0, z: -L, d: above * 0.82, pitch: 0, yaw: 0, roll: -90, near: above * 0.82 - L / D0, far: above * 0.82 - L / D0 + 1.1 },
     { v: END, x: 0, y: 0, z: -L, d: CELL, pitch: 0, yaw: 0, roll: -90, near: 0.05, far: 1.8, flat: true },
   ];
 
@@ -444,8 +447,10 @@ export async function createScene(canvas: HTMLCanvasElement, pin: HTMLElement, p
     lineMaterial.opacity = 0.17 * ease(span(v, START, START + 110)) * fade;
     glintMaterial.opacity = 0.5 * ease(span(v, START + 60, START + 200)) * fade;
     // The floor shows once you look down the shafts, dark at first, and brightens as you fall.
-    floorMaterial.opacity = ease(span(v, 780, 880)) * fade;
-    floorMaterial.color.setScalar(mix(0.18, 1, ease(span(v, 880, END - 30))));
+    const revealStart = isPhonePortrait && !still ? PORTRAIT_FILM_REVEAL : 780;
+    const revealEnd = isPhonePortrait && !still ? PORTRAIT_DIVE_START : 880;
+    floorMaterial.opacity = ease(span(v, revealStart, revealEnd)) * fade;
+    floorMaterial.color.setScalar(mix(0.18, 1, ease(span(v, revealEnd, END - 30))));
 
     renderer.render(scene, camera);
   };

@@ -368,13 +368,17 @@ body:has(.loader) .header {
   }
 }
 
-/* The landing: his name, and a drum of his renders that opens into a ring. */
+/* The landing: his name, and two rooms held in a photographic yin-yang. */
 
 .stage {
   position: relative;
   height: 430svh;
   --open: 0;
   --exit: 0;
+  --flatten: 0;
+  --symbol-opacity: 1;
+  --name-top: calc(var(--header) + 0.5svh);
+  --name-size: min(15.5vw, 25svh);
 }
 
 .stage__pin {
@@ -386,11 +390,11 @@ body:has(.loader) .header {
 
 .stage__name {
   position: absolute;
-  inset: calc(var(--header) + 0.5svh) 0 auto;
+  inset: var(--name-top) 0 auto;
   display: flex;
   justify-content: center;
   gap: 0.2em;
-  font-size: min(17.5vw, 29svh);
+  font-size: var(--name-size);
   line-height: 0.86;
   letter-spacing: -0.025em;
   white-space: nowrap;
@@ -418,54 +422,88 @@ body:has(.loader) .header {
   transform: none;
 }
 
-.drum {
+.yin-yang {
+  /* Reserve room for the name until its scroll fade is complete. */
+  --intro-space: clamp(0, (1 - var(--open)) * 2.5, 1);
+  --artwork-top: calc((var(--name-top) + var(--name-size) + var(--gap)) * var(--intro-space));
+  --artwork-bottom: calc(max(80px, 14svh) * var(--intro-space));
+  --artwork-height: calc(100svh - var(--artwork-top) - var(--artwork-bottom));
+  --pointer-x: 0px;
+  --pointer-y: 0px;
+  --pointer-x-inverse: 0px;
+  --pointer-y-inverse: 0px;
   position: absolute;
-  inset: 0;
+  inset: var(--artwork-top) 0 var(--artwork-bottom);
   display: grid;
   place-items: center;
-  perspective: 2200px;
-  perspective-origin: 50% 30%;
   opacity: 0;
-  transform: translateY(6svh);
-  transition:
-    opacity 1.6s 0.35s,
-    transform 2s 0.35s var(--out);
+  transition: opacity 1.6s 0.35s;
 }
 
-.stage[data-ready="true"] .drum {
+.stage[data-ready="true"] .yin-yang {
   opacity: 1;
-  transform: none;
 }
 
-.drum__tilt,
-.drum__spin {
-  transform-style: preserve-3d;
+.yin-yang svg {
+  width: min(62vw, 72svh, 900px, var(--artwork-height));
+  height: auto;
+  overflow: visible;
+  transform: scaleY(calc(1 - var(--flatten) * 0.998));
+  transform-origin: 50% 50%;
+  opacity: var(--symbol-opacity);
+  filter: saturate(0.94) contrast(1.02);
+  will-change: transform;
 }
 
-.drum__spin {
-  position: relative;
-  width: 0;
-  height: 0;
+.yin-yang__pair {
+  --set: 0;
 }
 
-/* Each card is cropped, never squashed: the card narrows, and its picture widens to match. */
-.card {
-  position: absolute;
-  left: calc(var(--cw) / -2);
-  top: calc(var(--ch) / -2);
-  width: var(--cw);
-  height: var(--ch);
-  overflow: hidden;
-  background: var(--mist);
-  transform: rotateY(var(--a)) translateZ(var(--r)) rotateY(var(--fin)) scale(var(--sx), var(--sy));
+.yin-yang__set {
+  transition: opacity 360ms var(--out);
 }
 
-.card img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transform: scale(calc(1 / var(--sx)), calc(1 / var(--sy)));
-  user-select: none;
+.yin-yang__set--first {
+  opacity: calc(1 - var(--set));
+}
+
+.yin-yang__set--second {
+  opacity: var(--set);
+}
+
+.yin-yang__lobe,
+.yin-yang__seed-image {
+  transform-box: fill-box;
+  transform-origin: center;
+  will-change: transform;
+}
+
+.yin-yang__lobe--first,
+.yin-yang__seed-image--first {
+  transform: translate(var(--pointer-x), var(--pointer-y));
+}
+
+.yin-yang__lobe--second,
+.yin-yang__seed-image--second {
+  transform: translate(var(--pointer-x-inverse), var(--pointer-y-inverse));
+}
+
+.yin-yang__seam,
+.yin-yang__seed-outline,
+.yin-yang__edge {
+  fill: none;
+  stroke: rgb(251 251 251 / 0.9);
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+.yin-yang__seam,
+.yin-yang__seed-outline {
+  stroke-width: 2px;
+}
+
+.yin-yang__edge {
+  stroke-width: 1px;
 }
 
 .stage__foot {
@@ -532,10 +570,10 @@ body:has(.loader) .header {
   opacity: 1;
 }
 
-.stage__names a {
+.stage__pair {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: var(--gap);
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: clamp(12px, 2vw, 32px);
   align-items: baseline;
 }
 
@@ -544,13 +582,16 @@ body:has(.loader) .header {
   transition: color 0.3s;
 }
 
-.stage__names a:hover .stage__project {
+.stage__project:last-child {
+  text-align: right;
+}
+
+.stage__project:hover {
   color: var(--lava);
 }
 
-.stage__line {
-  grid-column: 3 / -1;
-  font-size: 14px;
+.stage__balance {
+  font-size: 18px;
   color: var(--dusty);
 }
 
@@ -1869,9 +1910,26 @@ h3.chapter__title {
     margin-left: 1.1em;
   }
 
-  .stage__name {
-    font-size: 17.5vw;
-    inset-block-start: calc(var(--header) + 2svh);
+  /* The pins keep their stable scroll geometry as the browser toolbar collapses. */
+  .creed__pin[data-dark] {
+    box-shadow: 0 max(0px, calc(100dvh - 100svh)) var(--void);
+  }
+
+  .reel__pin {
+    overflow: visible;
+  }
+
+  .reel__frame {
+    bottom: auto;
+    height: max(100svh, 100dvh);
+  }
+
+  .reel:not([data-frame-visible]) .reel__pin {
+    visibility: hidden;
+  }
+
+  .stage {
+    --name-top: calc(var(--header) + 2svh);
   }
 
   .stage__foot {
@@ -1883,13 +1941,21 @@ h3.chapter__title {
     grid-column: 1;
   }
 
-  .stage__names a {
-    grid-template-columns: 1fr;
-    gap: 6px;
+  .yin-yang svg {
+    width: min(88vw, 58svh, var(--artwork-height));
   }
 
-  .stage__line {
-    grid-column: 1;
+  .stage__pair {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .stage__project {
+    font-size: clamp(22px, 7vw, 32px);
+  }
+
+  .stage__balance {
+    font-size: 14px;
   }
 
   /* On a phone the three stand one above the other, each most of a screen tall. They start

@@ -12,8 +12,18 @@ import { Loader } from "./Loader";
 import { ProcessVideo } from "./ProcessVideo";
 import { onFrame } from "@/lib/ticker";
 
-const cards = projects.flatMap((p, i) => ringCards[p.slug].map((src) => ({ src, project: i, slug: p.slug })));
-const N = cards.length;
+const heroImages = projects.flatMap((project) => ringCards[project.slug]);
+const PROJECT_PAIR_INDICES = [
+  [0, 1],
+  [1, 2],
+  [2, 0],
+] as const;
+const projectPairs = PROJECT_PAIR_INDICES.map(
+  ([firstIndex, secondIndex]) => [projects[firstIndex], projects[secondIndex]] as const,
+);
+const HERO_PAIR_END = 0.68;
+const YIN_CENTER = 500;
+const YIN_SEED_RADIUS = 78;
 // The projects: one tall render for each, cropped from the middle of the picture.
 const panels = (
   [
@@ -31,12 +41,59 @@ const span = (n: number, from: number, to: number) => clamp((n - from) / (to - f
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const frameSrc = (i: number) => `/film/${String(i).padStart(3, "0")}.webp`;
 
-// The home page. His name over a drum of his renders, which opens into a ring as you scroll.
-// Then three words on paper turn into what he starts from, his Shararat walkthrough grows out of the dark, the projects, how he works, and him.
+const getYinLobePath = (offset: number): string =>
+  `M 500 0 A 500 500 0 0 1 500 1000 C ${776 + offset} 1000 ${776 + offset} 500 ${500 + offset} 500 C ${224 + offset} 500 ${224 + offset} 0 500 0 Z`;
+
+const getYinSeamPath = (offset: number): string =>
+  `M 500 0 C ${224 + offset} 0 ${224 + offset} 500 ${500 + offset} 500 C ${776 + offset} 500 ${776 + offset} 1000 500 1000`;
+
+function ImageSet({ images, offset }: { images: ReadonlyArray<string>; offset: number }) {
+  return (
+    <>
+      {Array.from({ length: 4 }, (_, imageIndex) => (
+        <image
+          key={images[offset + imageIndex]}
+          href={images[offset + imageIndex]}
+          x={imageIndex * 250}
+          y="0"
+          width="250"
+          height="1000"
+          preserveAspectRatio="xMidYMid slice"
+        />
+      ))}
+    </>
+  );
+}
+
+function ProjectMosaic({ images }: { images: ReadonlyArray<string> }) {
+  return (
+    <>
+      <g className="yin-yang__set yin-yang__set--first">
+        <ImageSet images={images} offset={0} />
+      </g>
+      <g className="yin-yang__set yin-yang__set--second">
+        <ImageSet images={images} offset={4} />
+      </g>
+    </>
+  );
+}
+
+/**
+ * Renders the portfolio home page and its scroll-led visual narrative.
+ *
+ * The hero balances two projects in a photographic yin-yang, then hands the
+ * visitor into the creed, Shararat walkthrough, selected work, process, and journey.
+ */
 export function Experience() {
   const stage = useRef<HTMLElement>(null);
-  const tilt = useRef<HTMLDivElement>(null);
-  const spin = useRef<HTMLDivElement>(null);
+  const yinYang = useRef<HTMLDivElement>(null);
+  const yinLobePath = useRef<SVGPathElement>(null);
+  const yinSeamPath = useRef<SVGPathElement>(null);
+  const topSeed = useRef<SVGCircleElement>(null);
+  const bottomSeed = useRef<SVGCircleElement>(null);
+  const topSeedOutline = useRef<SVGCircleElement>(null);
+  const bottomSeedOutline = useRef<SVGCircleElement>(null);
+  const pairRefs = useRef<SVGGElement[]>([]);
   const reel = useRef<HTMLElement>(null);
   const frameBox = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -45,14 +102,18 @@ export function Experience() {
 
   const [loading, setLoading] = useState(true);
   const [ready, setReady] = useState(false);
-  const [front, setFront] = useState(0);
+  const [activePairIndex, setActivePairIndex] = useState(0);
   const [caption, setCaption] = useState(-1);
 
   useEffect(() => {
     const stageEl = stage.current!;
-    const tiltEl = tilt.current!;
-    const drumEl = tiltEl.parentElement!;
-    const spinEl = spin.current!;
+    const yinYangEl = yinYang.current!;
+    const yinLobePathEl = yinLobePath.current!;
+    const yinSeamPathEl = yinSeamPath.current!;
+    const topSeedEl = topSeed.current!;
+    const bottomSeedEl = bottomSeed.current!;
+    const topSeedOutlineEl = topSeedOutline.current!;
+    const bottomSeedOutlineEl = bottomSeedOutline.current!;
     const reelEl = reel.current!;
     const canvas = canvasRef.current!;
     const context = canvas.getContext("2d");
@@ -66,19 +127,34 @@ export function Experience() {
 
     let vw = 0;
     let vh = 0;
-    let W = 0;
     let stageTop = 0;
     let stageH = 0;
     let reelTop = 0;
     let reelH = 0;
     let worksTop = 0;
     let worksH = 0;
-    let rot = 0;
-    let last = performance.now();
+    let pointerTargetX = 0;
+    let pointerTargetY = 0;
+    let pointerX = 0;
+    let pointerY = 0;
     let filmT = 0;
     let drawn = -1;
-    let shownFront = -1;
+    let shownPair = -1;
     let shownCaption = -2;
+    const canFollowPointer = window.matchMedia(
+      "(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)",
+    ).matches;
+
+    const handlePointerMove = (event: PointerEvent) => {
+      const bounds = yinYangEl.getBoundingClientRect();
+      pointerTargetX = clamp((event.clientX - bounds.left) / bounds.width) * 2 - 1;
+      pointerTargetY = clamp((event.clientY - bounds.top) / bounds.height) * 2 - 1;
+    };
+
+    const handlePointerLeave = () => {
+      pointerTargetX = 0;
+      pointerTargetY = 0;
+    };
 
     // The walkthrough loads in order, a few frames at a time, once it is close.
     const frames: HTMLImageElement[] = [];
@@ -129,65 +205,88 @@ export function Experience() {
     const measure = () => {
       vw = window.innerWidth;
       vh = pinEl.clientHeight;
-      W = vw < 760 ? vw * 1.7 : Math.min(vw, vh * 1.75);
-      stageEl.style.setProperty("--cw", `${(W * 0.085).toFixed(1)}px`);
-      stageEl.style.setProperty("--ch", `${(W * 0.16).toFixed(1)}px`);
       stageTop = top(stageEl);
       stageH = stageEl.offsetHeight;
       reelTop = top(reelEl);
       reelH = reelEl.offsetHeight;
       worksTop = top(worksEl);
       worksH = worksEl.offsetHeight;
-      canvas.width = Math.min(vw, 1600);
-      canvas.height = Math.round((canvas.width * vh) / vw);
-      drawn = -1;
+      const frameWidth = boxEl.clientWidth;
+      const canvasWidth = Math.min(frameWidth, 1600);
+      const canvasHeight = Math.round((canvasWidth * boxEl.clientHeight) / Math.max(1, frameWidth));
+      if (canvas.width !== canvasWidth || canvas.height !== canvasHeight) {
+        canvas.width = canvasWidth;
+        canvas.height = canvasHeight;
+        drawn = -1;
+        reelEl.removeAttribute("data-frame-visible");
+      }
     };
 
-    const tick = (now: number) => {
-      const dt = Math.min(now - last, 50);
-      last = now;
+    const tick = () => {
       const y = window.scrollY;
 
-      // The drum turns on its own, and the scroll turns it further. At the end the ring turns
-      // edge-on and flattens into a single line, which the creed takes up as its horizon.
+      pointerX += (pointerTargetX - pointerX) * 0.09;
+      pointerY += (pointerTargetY - pointerY) * 0.09;
+      const seamOffset = pointerX * 50;
+      yinLobePathEl.setAttribute("d", getYinLobePath(seamOffset));
+      yinSeamPathEl.setAttribute("d", getYinSeamPath(seamOffset));
+      const seedCenter = String(YIN_CENTER + seamOffset * 0.45);
+      topSeedEl.setAttribute("cx", seedCenter);
+      bottomSeedEl.setAttribute("cx", seedCenter);
+      topSeedOutlineEl.setAttribute("cx", seedCenter);
+      bottomSeedOutlineEl.setAttribute("cx", seedCenter);
+      yinYangEl.style.setProperty("--pointer-x", `${(pointerX * 10).toFixed(2)}px`);
+      yinYangEl.style.setProperty("--pointer-y", `${(pointerY * 10).toFixed(2)}px`);
+      yinYangEl.style.setProperty("--pointer-x-inverse", `${(-pointerX * 10).toFixed(2)}px`);
+      yinYangEl.style.setProperty("--pointer-y-inverse", `${(-pointerY * 10).toFixed(2)}px`);
+      // Three project pairings pass through the two lobes. At the end the circle compresses into
+      // the single line that the creed takes up as its horizon.
       if (y < stageTop + stageH) {
         const p = clamp((y - stageTop) / (stageH - vh));
-        const open = ease(span(p, 0, 0.38));
+        const open = ease(span(p, 0, 0.3));
         const exit = ease(span(p, 0.7, 0.97));
-        // It drifts on its own, slowing as it opens, and the scroll adds only a gentle quarter turn,
-        // so the ring never whips round under the reader.
-        if (!still) rot += dt * mix(0.006, 0.0025, open);
-        const turn = rot + ease(p) * 90;
-
-        const drumR = W * 0.25;
-        const ringR = Math.min(W * 0.3, vw * 0.44);
-        const drumScale = (Math.PI * 2 * drumR) / N / (W * 0.085);
-        const lift = mix(mix(vh * 0.11, vh * 0.02, open), 0, exit);
-        const tip = mix(mix(-9, -24, open), 0, exit);
-        tiltEl.style.transform = `translateY(${lift.toFixed(1)}px) rotateX(${tip.toFixed(2)}deg)`;
-        // Seen from its own height the ring is a band; squashed, the band is a line.
-        drumEl.style.perspectiveOrigin = `50% ${mix(30, 50, exit).toFixed(2)}%`;
-        const flat = mix(1, 1.2 / (W * 0.16 * 0.72), ease(span(exit, 0.45, 1)));
-        spinEl.style.transform = `scale3d(1, ${flat.toFixed(4)}, 1) rotateY(${(-turn).toFixed(2)}deg)`;
-        spinEl.style.setProperty("--r", `${mix(drumR, ringR, open).toFixed(1)}px`);
-        spinEl.style.setProperty("--fin", `${mix(0, 72, open).toFixed(2)}deg`);
-        spinEl.style.setProperty("--sx", mix(drumScale * 1.02, 1, open).toFixed(4));
-        spinEl.style.setProperty("--sy", mix(1, 0.72, open).toFixed(4));
         stageEl.style.setProperty("--open", open.toFixed(4));
         stageEl.style.setProperty("--exit", exit.toFixed(4));
-        const isOpen = String(open > 0.9 && exit < 0.4);
+        stageEl.style.setProperty("--flatten", (still ? 0 : exit).toFixed(4));
+        stageEl.style.setProperty("--symbol-opacity", String(still ? 1 - exit : 1 - exit * 0.18));
+        const isOpen = String(open > 0.82 && exit < 0.4);
         if (stageEl.dataset.open !== isOpen) stageEl.dataset.open = isOpen;
 
-        // The card turned most toward the viewer names its project.
-        const facing = Math.round((((turn % 360) + 360) % 360) / (360 / N)) % N;
-        if (cards[facing].project !== shownFront) {
-          shownFront = cards[facing].project;
-          setFront(shownFront);
+        const pairProgress = Math.min(
+          projectPairs.length - 0.001,
+          (p / HERO_PAIR_END) * projectPairs.length,
+        );
+        const currentPairIndex = Math.floor(pairProgress);
+        const nextPairIndex = Math.min(currentPairIndex + 1, projectPairs.length - 1);
+        const chapterProgress = pairProgress - currentPairIndex;
+        const pairChange = still
+          ? Number(chapterProgress > 0.9)
+          : ease(span(chapterProgress, 0.78, 1));
+        pairRefs.current.forEach((pairElement, pairIndex) => {
+          const opacity =
+            pairIndex === currentPairIndex ? 1 - pairChange : pairIndex === nextPairIndex ? pairChange : 0;
+          pairElement.style.opacity = opacity.toFixed(4);
+        });
+        pairRefs.current[currentPairIndex]?.style.setProperty(
+          "--set",
+          String(still ? Number(chapterProgress >= 0.5) : ease(span(chapterProgress, 0.38, 0.62))),
+        );
+        if (nextPairIndex !== currentPairIndex) {
+          pairRefs.current[nextPairIndex]?.style.setProperty("--set", "0");
+        }
+
+        const visiblePairIndex = pairChange >= 0.5 ? nextPairIndex : currentPairIndex;
+        if (visiblePairIndex !== shownPair) {
+          shownPair = visiblePairIndex;
+          setActivePairIndex(visiblePairIndex);
         }
       }
 
       // The walkthrough arrives full screen out of the dive, and the scroll plays it.
       if (y > reelTop - vh * 4) loadFilm();
+      if (y < reelTop && reelEl.hasAttribute("data-frame-visible")) {
+        reelEl.removeAttribute("data-frame-visible");
+      }
       if (y + vh > reelTop && y < reelTop + reelH) {
         const q = clamp((y - reelTop) / (reelH - vh));
         filmT += (span(q, 0.02, 0.74) - filmT) * (still ? 1 : 0.18);
@@ -198,6 +297,9 @@ export function Experience() {
         boxEl.style.opacity = String(1 - recede * 0.94);
         reelEl.style.setProperty("--shut", recede.toFixed(3));
         drawFilm(filmT * (filmFrames.count - 1));
+        if (y >= reelTop && drawn >= 0 && !reelEl.hasAttribute("data-frame-visible")) {
+          reelEl.setAttribute("data-frame-visible", "");
+        }
         const c = film.findIndex((s) => q >= s.from && q <= s.to);
         if (c !== shownCaption) {
           shownCaption = c;
@@ -218,18 +320,24 @@ export function Experience() {
           panel.style.transform = off > 0.01 ? `translate3d(0, ${off.toFixed(2)}px, 0)` : "";
         });
       }
-
     };
 
     measure();
+    if (canFollowPointer) {
+      yinYangEl.addEventListener("pointermove", handlePointerMove);
+      yinYangEl.addEventListener("pointerleave", handlePointerLeave);
+    }
     window.addEventListener("resize", measure);
     const observer = new ResizeObserver(measure);
     observer.observe(document.body);
+    observer.observe(boxEl);
     const off = onFrame(tick);
 
     return () => {
       off();
       observer.disconnect();
+      yinYangEl.removeEventListener("pointermove", handlePointerMove);
+      yinYangEl.removeEventListener("pointerleave", handlePointerLeave);
       window.removeEventListener("resize", measure);
       history.scrollRestoration = previous;
     };
@@ -242,7 +350,7 @@ export function Experience() {
 
   return (
     <>
-      {loading && <Loader images={cards.map((c) => c.src)} onLift={() => setReady(true)} onDone={done} />}
+      {loading && <Loader images={heroImages} onLift={() => setReady(true)} onDone={done} />}
 
       <section className="stage" ref={stage} data-ready={ready}>
         <div className="stage__pin">
@@ -254,22 +362,92 @@ export function Experience() {
             ))}
           </h1>
 
-          <div className="drum" aria-hidden>
-            <div className="drum__tilt" ref={tilt}>
-              <div className="drum__spin" ref={spin}>
-                {cards.map((card, i) => (
-                  <Link
-                    key={i}
-                    href={`/work/${card.slug}`}
-                    tabIndex={-1}
-                    className="card"
-                    style={{ "--a": `${(i / N) * 360}deg` } as React.CSSProperties}
+          <div className="yin-yang" ref={yinYang}>
+            <svg
+              viewBox="0 0 1000 1000"
+              role="img"
+              aria-label={`${projectPairs[activePairIndex][0].title} and ${projectPairs[activePairIndex][1].title}, two projects in balance`}
+            >
+              <defs>
+                <clipPath id="yin-circle">
+                  <circle cx="500" cy="500" r="500" />
+                </clipPath>
+                <clipPath id="yin-first-lobe">
+                  <path ref={yinLobePath} d={getYinLobePath(0)} />
+                </clipPath>
+                <clipPath id="yin-top-seed">
+                  <circle ref={topSeed} cx="500" cy="250" r={YIN_SEED_RADIUS} />
+                </clipPath>
+                <clipPath id="yin-bottom-seed">
+                  <circle ref={bottomSeed} cx="500" cy="750" r={YIN_SEED_RADIUS} />
+                </clipPath>
+              </defs>
+
+              {projectPairs.map(([firstProject, secondProject], pairIndex) => (
+                <g
+                  key={`${firstProject.slug}-${secondProject.slug}`}
+                  className="yin-yang__pair"
+                  ref={(pairElement) => {
+                    if (pairElement) pairRefs.current[pairIndex] = pairElement;
+                  }}
+                  style={{ opacity: pairIndex === 0 ? 1 : 0 }}
+                >
+                  <g clipPath="url(#yin-circle)">
+                    <g className="yin-yang__lobe yin-yang__lobe--second">
+                      <ProjectMosaic images={ringCards[secondProject.slug]} />
+                    </g>
+                  </g>
+                  <g clipPath="url(#yin-first-lobe)">
+                    <g className="yin-yang__lobe yin-yang__lobe--first">
+                      <ProjectMosaic images={ringCards[firstProject.slug]} />
+                    </g>
+                  </g>
+                  <g
+                    clipPath="url(#yin-top-seed)"
+                    className="yin-yang__seed-image yin-yang__seed-image--second"
                   >
-                    <img src={card.src} alt="" draggable={false} />
-                  </Link>
-                ))}
-              </div>
-            </div>
+                    <image
+                      href={ringCards[secondProject.slug][0]}
+                      x="350"
+                      y="100"
+                      width="300"
+                      height="300"
+                      preserveAspectRatio="xMidYMid slice"
+                    />
+                  </g>
+                  <g
+                    clipPath="url(#yin-bottom-seed)"
+                    className="yin-yang__seed-image yin-yang__seed-image--first"
+                  >
+                    <image
+                      href={ringCards[firstProject.slug][0]}
+                      x="350"
+                      y="600"
+                      width="300"
+                      height="300"
+                      preserveAspectRatio="xMidYMid slice"
+                    />
+                  </g>
+                </g>
+              ))}
+
+              <path ref={yinSeamPath} d={getYinSeamPath(0)} className="yin-yang__seam" />
+              <circle
+                ref={topSeedOutline}
+                className="yin-yang__seed-outline yin-yang__seed-outline--top"
+                cx="500"
+                cy="250"
+                r={YIN_SEED_RADIUS}
+              />
+              <circle
+                ref={bottomSeedOutline}
+                className="yin-yang__seed-outline yin-yang__seed-outline--bottom"
+                cx="500"
+                cy="750"
+                r={YIN_SEED_RADIUS}
+              />
+              <circle className="yin-yang__edge" cx="500" cy="500" r="499" />
+            </svg>
           </div>
 
           <div className="stage__foot">
@@ -284,12 +462,31 @@ export function Experience() {
           <div className="stage__work">
             <h2 className="stage__title">Three rooms, so far.</h2>
             <ul className="stage__names">
-              {projects.map((p, i) => (
-                <li key={p.slug} data-on={i === front}>
-                  <Link href={`/work/${p.slug}`}>
-                    <span className="stage__project">{p.title}</span>
-                    <span className="stage__line">{p.line}</span>
-                  </Link>
+              {projectPairs.map(([firstProject, secondProject], pairIndex) => (
+                <li
+                  key={`${firstProject.slug}-${secondProject.slug}`}
+                  data-on={pairIndex === activePairIndex}
+                  aria-hidden={pairIndex !== activePairIndex}
+                >
+                  <div className="stage__pair">
+                    <Link
+                      href={`/work/${firstProject.slug}`}
+                      className="stage__project"
+                      tabIndex={pairIndex === activePairIndex ? 0 : -1}
+                    >
+                      {firstProject.title}
+                    </Link>
+                    <span className="stage__balance" aria-hidden>
+                      ↔
+                    </span>
+                    <Link
+                      href={`/work/${secondProject.slug}`}
+                      className="stage__project"
+                      tabIndex={pairIndex === activePairIndex ? 0 : -1}
+                    >
+                      {secondProject.title}
+                    </Link>
+                  </div>
                 </li>
               ))}
             </ul>
