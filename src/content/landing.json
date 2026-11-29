@@ -1,0 +1,44 @@
+[
+  {
+    "slug": "maatik",
+    "src": "/landing/maatik-vessel.webp",
+    "width": 881,
+    "height": 1100,
+    "alt": "The vessel in the court"
+  },
+  {
+    "slug": "light-of-bharat",
+    "src": "/landing/light-of-bharat-dining.webp",
+    "width": 392,
+    "height": 392,
+    "alt": "Woven pendants over the dining room"
+  },
+  {
+    "slug": "shararat",
+    "src": "/landing/shararat-booths.webp",
+    "width": 778,
+    "height": 973,
+    "alt": "A table lamp in the jazz lounge"
+  },
+  {
+    "slug": "maatik",
+    "src": "/landing/maatik-library.webp",
+    "width": 1099,
+    "height": 1100,
+    "alt": "The library and its paper lantern"
+  },
+  {
+    "slug": "light-of-bharat",
+    "src": "/landing/light-of-bharat-chess.webp",
+    "width": 423,
+    "height": 528,
+    "alt": "Chess tables in the afternoon light"
+  },
+  {
+    "slug": "shararat",
+    "src": "/landing/shararat-table.webp",
+    "width": 1080,
+    "height": 1080,
+    "alt": "Pendants over the long table"
+  }
+]

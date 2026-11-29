@@ -2,6 +2,7 @@
 
 import { memo, useEffect, useRef } from "react";
 import { creed } from "@/content/site";
+import { lastCard } from "@/lib/landing";
 import { onFrame } from "@/lib/ticker";
 import type { Scene } from "./creed-scene";
 
@@ -61,15 +62,14 @@ function CreedSection() {
       shown = -1;
     };
 
-    // How wide the landing's yin-yang is when it lies flat, as a share of the hairline's length.
+    // How long the landing's last card is when it lies edge-on, as a share of the hairline's length.
     let symbol = 1;
     // Measured on the pin, which is 100svh: on a phone the browser's bars come and go as you
     // scroll, and window.innerHeight changes with them while the section does not.
     const measure = () => {
       vh = pinEl.clientHeight;
       const vw = pinEl.clientWidth;
-      const symbolDiameter = vw < 760 ? Math.min(vw * 0.88, vh * 0.58) : Math.min(vw * 0.62, vh * 0.72, 900);
-      symbol = symbolDiameter / (2.4 * Math.max(vw, vh));
+      symbol = lastCard(vw, vh) / (2.4 * Math.max(vw, vh));
       start = el.getBoundingClientRect().top + window.scrollY;
       shown = -1;
     };
@@ -100,7 +100,7 @@ function CreedSection() {
       if (Math.abs(v - shown) < 0.01) return;
       shown = v;
 
-      // Before it pins, the section lies clear over the landing, whose ring flattens into a line.
+      // Before it pins, the section lies clear over the landing, whose last card tips into a line.
       // Here that line becomes the horizon: it stretches to the screen's edges, and the words rise
       // and sink into it.
       const before = v < 0;

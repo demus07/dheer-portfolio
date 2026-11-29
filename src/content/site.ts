@@ -2,6 +2,7 @@
 // Images come from src/content/media.json, which scripts/prepare-assets.py writes, and from
 // src/content/pages.json, which scripts/prepare-pages.py writes for the project pages.
 
+import landing from "./landing.json";
 import media from "./media.json";
 import pages from "./pages.json";
 
@@ -36,7 +37,8 @@ const extra = pages as Record<string, Record<string, Media>>;
 export const work = Object.fromEntries(
   Object.entries(media.work).map(([slug, images]) => [slug, { ...images, ...extra[slug] }]),
 ) as Record<string, Record<string, Media>>;
-export const ringCards = media.ring as Record<string, string[]>;
+// The landing's six cards, cut from the renders by scripts/prepare-landing.py.
+export const landingCards = landing as { slug: string; src: string; width: number; height: number; alt: string }[];
 export const sketches = media.sketches as Record<string, { src: string; width: number; height: number }>;
 export const filmFrames = media.film as { count: number; fps: number; width: number; height: number; cuts: number[] };
 

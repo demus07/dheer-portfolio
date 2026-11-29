@@ -27,6 +27,11 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={`${serif.variable} ${sans.variable}`}>
+      <head>
+        {/* Boska, for his name and the creed. Its licence lets Fontshare serve it, not this repository. */}
+        <link rel="preconnect" href="https://cdn.fontshare.com" crossOrigin="" />
+        <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=boska@400,500,401&display=swap" />
+      </head>
       <body>
         <CustomCursor />
         <Header />

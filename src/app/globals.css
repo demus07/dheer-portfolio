@@ -18,6 +18,8 @@
   --z-cursor: 100;
 
   --serif: var(--font-serif), Georgia, serif;
+  /* Boska: his name on the landing, and the creed. */
+  --display: "Boska", var(--font-serif), Georgia, serif;
   --sans: var(--font-sans), system-ui, sans-serif;
 }
 
@@ -145,9 +147,6 @@ img {
   color: var(--void);
 }
 
-.stage__name,
-.stage__title,
-.stage__project,
 .about__lead,
 .project__title,
 .next__title,
@@ -197,6 +196,7 @@ img {
   color: #fff;
   mix-blend-mode: difference;
   pointer-events: none;
+  transform: translate3d(0, var(--header-drop, 0px), 0);
   transition: opacity 1s 0.4s;
 }
 
@@ -368,231 +368,160 @@ body:has(.loader) .header {
   }
 }
 
-/* The landing: his name, and two rooms held in a photographic yin-yang. */
+/* The landing. Six cards in a row, the header under them, and his name across the foot of the
+   screen. Landing.tsx moves all of it with the scroll. The last screen lies under the creed. */
 
-.stage {
+.landing {
   position: relative;
-  height: 430svh;
-  --open: 0;
-  --exit: 0;
-  --flatten: 0;
-  --symbol-opacity: 1;
-  --name-top: calc(var(--header) + 0.5svh);
-  --name-size: min(15.5vw, 25svh);
+  height: 560svh;
 }
 
-.stage__pin {
+.landing__pin {
   position: sticky;
   top: 0;
   height: 100svh;
   overflow: hidden;
 }
 
-.stage__name {
+.landing__rule {
   position: absolute;
-  inset: var(--name-top) 0 auto;
-  display: flex;
-  justify-content: center;
-  gap: 0.2em;
-  font-size: var(--name-size);
-  line-height: 0.86;
-  letter-spacing: -0.025em;
-  white-space: nowrap;
-  transform: translateY(calc(var(--open) * -22%));
-  opacity: calc(1 - var(--open) * 1.7);
+  inset: 0 var(--gutter) auto;
+  height: 1px;
+  background: rgb(21 20 25 / 0.12);
+  opacity: 0;
 }
 
-.mask {
-  display: inline-block;
+.landing__strip {
+  position: absolute;
+  inset-inline: 0;
+  height: 1px;
+  background: var(--void);
+  opacity: 0;
+}
+
+.landing__cards {
+  position: absolute;
+  inset: 0;
+  perspective: 1600px;
+  transform-style: preserve-3d;
+}
+
+.card {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.card__in {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  opacity: 0;
+  translate: 0 28px;
+  transition:
+    opacity 1s var(--out),
+    translate 1.3s var(--out);
+  transition-delay: calc(0.1s + var(--i) * 0.08s);
+}
+
+.landing[data-ready="true"] .card__in {
+  opacity: 1;
+  translate: none;
+}
+
+.card__face {
+  position: absolute;
+  inset: 0;
   overflow: hidden;
-  padding-bottom: 0.08em;
+  background: var(--mist);
+  backface-visibility: hidden;
 }
 
-.mask > span {
-  display: inline-block;
-  transform: translateY(108%);
+.card__face img {
+  object-fit: cover;
+  transition: transform 1.2s var(--out);
+}
+
+.card__face--back {
+  transform: rotateY(180deg);
+}
+
+/* At rest, a card names its project when you point at it. */
+.card__name {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  padding: 3px 8px 4px;
+  background: var(--snow);
+  font-size: 19px;
+  line-height: 1.2;
+  opacity: 0;
+  transform: translateY(4px);
+  transition:
+    opacity 0.4s var(--out),
+    transform 0.6s var(--out);
+  backface-visibility: hidden;
+}
+
+@media (hover: hover) {
+  .landing[data-rest] .card:hover img {
+    transform: scale(1.04);
+  }
+
+  .landing[data-rest] .card:hover .card__name {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.landing__line {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  height: 1px;
+  background: var(--void);
+  transform: translate(-50%, -50%);
+  opacity: 0;
+}
+
+.landing__name {
+  position: absolute;
+  left: var(--gutter);
+  bottom: max(10px, 1.4svh);
+  margin: 0;
+  display: flex;
+  gap: 0.2em;
+  font-family: var(--display);
+  font-weight: 500;
+  font-size: 14vw;
+  line-height: 0.82;
+  letter-spacing: -0.012em;
+  white-space: nowrap;
+}
+
+.landing__word {
+  display: flex;
+}
+
+.landing__letter {
+  display: block;
+  overflow: hidden;
+  padding-top: 0.06em;
+  will-change: transform;
+}
+
+.landing__letter > span {
+  display: block;
+  transform: translateY(104%);
   transition: transform 1.4s var(--out);
+  transition-delay: calc(0.2s + var(--j) * 0.035s);
 }
 
-.mask + .mask > span {
-  transition-delay: 0.09s;
-}
-
-.stage[data-ready="true"] .mask > span {
+.landing[data-ready="true"] .landing__letter > span {
   transform: none;
-}
-
-.yin-yang {
-  /* Reserve room for the name until its scroll fade is complete. */
-  --intro-space: clamp(0, (1 - var(--open)) * 2.5, 1);
-  --artwork-top: calc((var(--name-top) + var(--name-size) + var(--gap)) * var(--intro-space));
-  --artwork-bottom: calc(max(80px, 14svh) * var(--intro-space));
-  --artwork-height: calc(100svh - var(--artwork-top) - var(--artwork-bottom));
-  --pointer-x: 0px;
-  --pointer-y: 0px;
-  --pointer-x-inverse: 0px;
-  --pointer-y-inverse: 0px;
-  position: absolute;
-  inset: var(--artwork-top) 0 var(--artwork-bottom);
-  display: grid;
-  place-items: center;
-  opacity: 0;
-  transition: opacity 1.6s 0.35s;
-}
-
-.stage[data-ready="true"] .yin-yang {
-  opacity: 1;
-}
-
-.yin-yang svg {
-  width: min(62vw, 72svh, 900px, var(--artwork-height));
-  height: auto;
-  overflow: visible;
-  transform: scaleY(calc(1 - var(--flatten) * 0.998));
-  transform-origin: 50% 50%;
-  opacity: var(--symbol-opacity);
-  filter: saturate(0.94) contrast(1.02);
-  will-change: transform;
-}
-
-.yin-yang__pair {
-  --set: 0;
-}
-
-.yin-yang__set {
-  transition: opacity 360ms var(--out);
-}
-
-.yin-yang__set--first {
-  opacity: calc(1 - var(--set));
-}
-
-.yin-yang__set--second {
-  opacity: var(--set);
-}
-
-.yin-yang__lobe,
-.yin-yang__seed-image {
-  transform-box: fill-box;
-  transform-origin: center;
-  will-change: transform;
-}
-
-.yin-yang__lobe--first,
-.yin-yang__seed-image--first {
-  transform: translate(var(--pointer-x), var(--pointer-y));
-}
-
-.yin-yang__lobe--second,
-.yin-yang__seed-image--second {
-  transform: translate(var(--pointer-x-inverse), var(--pointer-y-inverse));
-}
-
-.yin-yang__seam,
-.yin-yang__seed-outline,
-.yin-yang__edge {
-  fill: none;
-  stroke: rgb(251 251 251 / 0.9);
-  vector-effect: non-scaling-stroke;
-  pointer-events: none;
-}
-
-.yin-yang__seam,
-.yin-yang__seed-outline {
-  stroke-width: 2px;
-}
-
-.yin-yang__edge {
-  stroke-width: 1px;
-}
-
-.stage__foot {
-  position: absolute;
-  inset: auto var(--gutter) 22px;
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: var(--gap);
-  align-items: end;
-  opacity: calc(1 - var(--open) * 2.4);
-}
-
-.stage__foot > * {
-  opacity: 0;
-  transition: opacity 1.2s 0.8s;
-}
-
-.stage[data-ready="true"] .stage__foot > * {
-  opacity: 1;
-}
-
-.stage__intro {
-  max-width: 34ch;
-  font-size: 14px;
-}
-
-.stage__foot .talk {
-  grid-column: 3;
-  font-size: 14px;
-}
-
-/* Once the ring is open: what it is, and the project turned toward you. */
-.stage__work {
-  position: absolute;
-  inset: calc(var(--header) + 3svh) var(--gutter) 22px;
-  opacity: calc(clamp(0, (var(--open) - 0.75) * 4, 1) * (1 - var(--exit) * 1.8));
-  transform: translateY(calc(var(--exit) * -3svh));
-  pointer-events: none;
-}
-
-.stage[data-open="true"] .stage__names li[data-on="true"] {
-  pointer-events: auto;
-}
-
-.stage__title {
-  font-size: clamp(40px, 4.4vw, 72px);
-  max-width: 9em;
-}
-
-.stage__names {
-  position: absolute;
-  inset: auto 0 0;
-  height: 4.6em;
-}
-
-.stage__names li {
-  position: absolute;
-  inset: auto 0 0;
-  opacity: 0;
-  transition: opacity 0.6s;
-}
-
-.stage__names li[data-on="true"] {
-  opacity: 1;
-}
-
-.stage__pair {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  gap: clamp(12px, 2vw, 32px);
-  align-items: baseline;
-}
-
-.stage__project {
-  font-size: clamp(30px, 2.6vw, 42px);
-  transition: color 0.3s;
-}
-
-.stage__project:last-child {
-  text-align: right;
-}
-
-.stage__project:hover {
-  color: var(--lava);
-}
-
-.stage__balance {
-  font-size: 18px;
-  color: var(--dusty);
 }
 
 /* The turn: three words on paper sink into a horizon, the dark closes on it,
@@ -617,7 +546,7 @@ body:has(.loader) .header {
   pointer-events: none;
 }
 
-.stage + .creed {
+.landing + .creed {
   margin-top: -100svh;
 }
 
@@ -690,10 +619,11 @@ body:has(.loader) .header {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  font-family: var(--serif);
-  font-size: min(12.5vw, 19svh);
+  font-family: var(--display);
+  font-weight: 500;
+  font-size: min(12vw, 18svh);
   line-height: 0.92;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.02em;
   white-space: nowrap;
   transform: translateY(52svh);
   will-change: transform;
@@ -738,10 +668,10 @@ body:has(.loader) .header {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  font-family: var(--serif);
-  font-size: min(13vw, 20svh);
+  font-family: var(--display);
+  font-size: min(12vw, 19svh);
   line-height: 0.95;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.02em;
   white-space: nowrap;
   transform: translate(-46%, -50%);
 }
@@ -878,9 +808,15 @@ body:has(.loader) .header {
 }
 
 .works__panels {
+  position: sticky;
+  top: var(--header);
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--gap);
+}
+
+.works__hold {
+  height: 40svh;
 }
 
 .shot {
@@ -1739,17 +1675,10 @@ h3.chapter__title {
   object-position: left bottom;
 }
 
-/* A technical drawing sits in the middle of the page, whole, and never taller than the screen,
-   so a plan or a section reads at once. */
-.drawing .figure {
-  display: grid;
-  justify-items: center;
-}
-
+/* A technical drawing runs the full width of the page, margin to margin. */
 .drawing img {
-  width: auto;
-  max-width: 100%;
-  max-height: 86svh;
+  width: 100%;
+  height: auto;
 }
 
 .drawing figcaption {
@@ -1839,12 +1768,31 @@ h3.chapter__title {
   }
 }
 
+/* On a phone, or any screen held upright, the landing's row runs off the edge and his name takes
+   two lines, as large as the longer one allows. See upright() in src/lib/landing.ts. */
+@media (max-width: 760px), (orientation: portrait) {
+  .landing {
+    height: 500svh;
+  }
+
+  .landing__name {
+    flex-direction: column;
+    gap: 0;
+    bottom: max(14px, 2svh);
+  }
+
+  .card__name {
+    font-size: 16px;
+  }
+}
+
 /* The phone gets its own composition, not a smaller desktop. */
 
 @media (max-width: 760px) {
   .header {
     grid-template-columns: 1fr auto;
   }
+
 
   .header__fact {
     display: none;
@@ -1876,10 +1824,6 @@ h3.chapter__title {
   .loader__word:nth-of-type(4) {
     grid-column: 4;
     padding-right: var(--gutter);
-  }
-
-  .stage {
-    height: 400svh;
   }
 
   .loader__percent {
@@ -1928,36 +1872,6 @@ h3.chapter__title {
     visibility: hidden;
   }
 
-  .stage {
-    --name-top: calc(var(--header) + 2svh);
-  }
-
-  .stage__foot {
-    grid-template-columns: 1fr;
-    gap: 18px;
-  }
-
-  .stage__foot .talk {
-    grid-column: 1;
-  }
-
-  .yin-yang svg {
-    width: min(88vw, 58svh, var(--artwork-height));
-  }
-
-  .stage__pair {
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-    gap: 8px;
-  }
-
-  .stage__project {
-    font-size: clamp(22px, 7vw, 32px);
-  }
-
-  .stage__balance {
-    font-size: 14px;
-  }
-
   /* On a phone the three stand one above the other, each most of a screen tall. They start
      lower, so the first arrives once the film has dimmed into the dark, not over it. */
   .works {
@@ -1965,7 +1879,12 @@ h3.chapter__title {
   }
 
   .works__panels {
+    position: static;
     grid-template-columns: 1fr;
+  }
+
+  .works__hold {
+    height: 0;
   }
 
   .shot {
@@ -2119,10 +2038,6 @@ h3.chapter__title {
 
   .chapter[data-pair] > .drawing {
     order: 999;
-  }
-
-  .drawing img {
-    max-height: 70svh;
   }
 }
 
