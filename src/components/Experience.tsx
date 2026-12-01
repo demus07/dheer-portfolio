@@ -30,6 +30,12 @@ const ease = (n: number) => n * n * (3 - 2 * n);
 const span = (n: number, from: number, to: number) => clamp((n - from) / (to - from));
 const frameSrc = (i: number) => `/film/${String(i).padStart(3, "0")}.webp`;
 
+// Where the visitor was on the home page, kept across a visit to a project. The browser's back
+// button brings them back to that very place; a link to /#work brings them to the projects.
+let homeY: number | null = null;
+let back = false;
+if (typeof window !== "undefined") window.addEventListener("popstate", () => (back = true));
+
 /**
  * Renders the portfolio home page and its scroll-led visual narrative.
  *
@@ -57,7 +63,6 @@ export function Experience() {
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const previous = history.scrollRestoration;
     history.scrollRestoration = "manual";
-    if (!location.hash) window.scrollTo(0, 0);
 
     let vw = 0;
     let vh = 0;
@@ -136,6 +141,7 @@ export function Experience() {
 
     const tick = () => {
       const y = window.scrollY;
+      homeY = y;
 
       // The walkthrough arrives full screen out of the dive, and the scroll plays it.
       if (y > reelTop - vh * 4) loadFilm();
@@ -178,7 +184,36 @@ export function Experience() {
       }
     };
 
+    // The projects as they stand still, level, with their title up: the place to browse them from.
+    // On a phone they stand one above the other, so it is the top of the first.
+    const projectsY = () => (vw < 760 ? worksTop : worksTop + Math.max(1, worksH - vh - worksHold));
+    const jump = (y: number) => {
+      // The smooth scroll still holds the last page's height until told, and would stop short.
+      window.lenis?.resize();
+      window.lenis ? window.lenis.scrollTo(y, { immediate: true, force: true }) : window.scrollTo(0, y);
+    };
+
     measure();
+    const returning = back && homeY !== null ? homeY : null;
+    back = false;
+    const arrive = () => jump(returning ?? (location.hash === "#work" ? projectsY() : 0));
+    arrive();
+    // Once more after the router has done its own scrolling for the new page.
+    const settle = requestAnimationFrame(() => requestAnimationFrame(arrive));
+
+    // On the home page itself, Work glides to the projects rather than to the top of their section.
+    const toWork = (e: MouseEvent) => {
+      const a = (e.target as Element).closest?.("a");
+      if (!a || a.pathname !== "/" || a.hash !== "#work" || e.metaKey || e.ctrlKey) return;
+      // Kept from the smooth scroll's own anchor handling, which would stop at the section's top.
+      e.preventDefault();
+      e.stopPropagation();
+      history.replaceState(history.state, "", "/#work");
+      if (window.lenis) window.lenis.scrollTo(projectsY(), { duration: 1.6 });
+      else window.scrollTo({ top: projectsY(), behavior: still ? "auto" : "smooth" });
+    };
+    document.addEventListener("click", toWork, true);
+
     window.addEventListener("resize", measure);
     const observer = new ResizeObserver(measure);
     observer.observe(document.body);
@@ -187,6 +222,8 @@ export function Experience() {
 
     return () => {
       off();
+      cancelAnimationFrame(settle);
+      document.removeEventListener("click", toWork, true);
       observer.disconnect();
       window.removeEventListener("resize", measure);
       history.scrollRestoration = previous;
@@ -200,7 +237,9 @@ export function Experience() {
 
   return (
     <>
-      {loading && <Loader images={cardImages} onLift={() => setReady(true)} onDone={done} />}
+      {loading && (
+        <Loader images={cardImages} brief={() => back || location.hash === "#work"} onLift={() => setReady(true)} onDone={done} />
+      )}
 
       <Landing ready={ready} />
 

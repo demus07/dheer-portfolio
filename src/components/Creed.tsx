@@ -94,6 +94,8 @@ function CreedSection() {
     };
 
     const tick = () => {
+      // A frame can still come between leaving the page and this effect's clean-up.
+      if (!block.current) return;
       const y = window.scrollY;
       const v = ((y - start) / vh) * 100;
       if (v < -200 || v > END + 120) return;

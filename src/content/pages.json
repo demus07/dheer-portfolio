@@ -87,9 +87,9 @@
    "kind": "render"
   },
   "sketch-trusses": {
-   "src": "/work/maatik/sketch-trusses.webp",
-   "width": 1944,
-   "height": 1123,
+   "src": "/work/maatik/sketch-trusses.950b957e.webp",
+   "width": 1878,
+   "height": 1205,
    "alt": "Studies of the trusses",
    "kind": "sketch"
   },
@@ -150,9 +150,9 @@
    "kind": "render"
   },
   "section-bb": {
-   "src": "/work/maatik/section-bb.webp",
+   "src": "/work/maatik/section-bb.e247cad8.webp",
    "width": 2400,
-   "height": 443,
+   "height": 540,
    "alt": "Section B–B′, conference room to office lobby",
    "kind": "drawing"
   },
@@ -178,10 +178,10 @@
    "kind": "render"
   },
   "section-cc": {
-   "src": "/work/maatik/section-cc.webp",
+   "src": "/work/maatik/section-cc.1ae24e34.webp",
    "width": 2400,
-   "height": 554,
-   "alt": "Section C–C′, through the banyan court",
+   "height": 676,
+   "alt": "Section C–C′, through the courtyard",
    "kind": "drawing"
   }
  },
@@ -201,9 +201,9 @@
    "kind": "drawing"
   },
   "sketch-concept": {
-   "src": "/work/light-of-bharat/sketch-concept.webp",
-   "width": 1592,
-   "height": 2035,
+   "src": "/work/light-of-bharat/sketch-concept.387350da.webp",
+   "width": 1559,
+   "height": 2012,
    "alt": "Concept sketches of the curved room",
    "kind": "sketch"
   },
@@ -252,9 +252,9 @@
    "kind": "sketch"
   },
   "sketch-concept": {
-   "src": "/work/shararat/sketch-concept.webp",
+   "src": "/work/shararat/sketch-concept.4cd59f77.webp",
    "width": 1580,
-   "height": 2277,
+   "height": 2316,
    "alt": "Sketching the ground floor",
    "kind": "sketch"
   },
@@ -273,9 +273,9 @@
    "kind": "sketch"
   },
   "plans-ground": {
-   "src": "/work/shararat/plans-ground.webp",
+   "src": "/work/shararat/plans-ground.699353e5.webp",
    "width": 2400,
-   "height": 2000,
+   "height": 2040,
    "alt": "Ground floor and mezzanine plans",
    "kind": "drawing"
   },
@@ -315,9 +315,9 @@
    "kind": "render"
   },
   "section-aa": {
-   "src": "/work/shararat/section-aa.webp",
+   "src": "/work/shararat/section-aa.d60ac048.webp",
    "width": 2400,
-   "height": 1722,
+   "height": 1698,
    "alt": "Section A–A′",
    "kind": "drawing"
   },
@@ -364,9 +364,9 @@
    "kind": "render"
   },
   "section-cc": {
-   "src": "/work/shararat/section-cc.webp",
+   "src": "/work/shararat/section-cc.ca6ea325.webp",
    "width": 2400,
-   "height": 1069,
+   "height": 1036,
    "alt": "Section C–C′",
    "kind": "drawing"
   }

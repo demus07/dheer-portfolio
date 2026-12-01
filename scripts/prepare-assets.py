@@ -244,7 +244,7 @@ def main():
     for name, (file, alt) in maatik.items():
         imgs[name] = save("maatik", name, Image.open(PROJ / file), alt=alt)
     save("maatik", "plan", trim(page_render(PROJ / "key plan for maatik.pdf", width=3000)), alt="Furniture layout", kind="drawing")
-    save("maatik", "section", trim(page_render(PROJ / "final maatik 1-Model.pdf 12.pdf", width=3400)), alt="Section through the banyan court", kind="drawing")
+    save("maatik", "section", trim(page_render(PROJ / "final maatik 1-Model.pdf 12.pdf", width=3400)), alt="Section through the courtyard", kind="drawing")
     save("maatik", "study-roof", Image.open(PROJ / "3.jpeg"), max_w=1200, alt="Pencil study of the workshop roof", kind="pencil")
     save("maatik", "study-truss", Image.open(PROJ / "2.jpeg"), max_w=1200, alt="Pencil study of the trusses", kind="pencil")
     ring("maatik", [imgs[k] for k in ["vessel", "facade", "cafe", "workshop", "swing", "office", "bar", "library"]])

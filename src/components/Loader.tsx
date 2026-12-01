@@ -8,8 +8,19 @@ type Phase = "words" | "dark" | "lift";
 const SEEN = "dheer-seen";
 
 // The opening. The hook falls into the grid while the landing's images load, the room goes
-// dark for the last line, and then the whole screen lifts away. A second visit only lifts.
-export function Loader({ images, onLift, onDone }: { images: string[]; onLift: () => void; onDone: () => void }) {
+// dark for the last line, and then the whole screen lifts away. A second visit only lifts, and so
+// does coming back to the projects from one of them.
+export function Loader({
+  images,
+  brief,
+  onLift,
+  onDone,
+}: {
+  images: string[];
+  brief?: () => boolean;
+  onLift: () => void;
+  onDone: () => void;
+}) {
   const [phase, setPhase] = useState<Phase>("words");
   const [shown, setShown] = useState(0);
   const [percent, setPercent] = useState(0);
@@ -31,7 +42,7 @@ export function Loader({ images, onLift, onDone }: { images: string[]; onLift: (
       seen = sessionStorage.getItem(SEEN) === "1";
       sessionStorage.setItem(SEEN, "1");
     } catch {}
-    if (seen) {
+    if (seen || brief?.()) {
       later(80, lift);
       return () => timers.forEach(clearTimeout);
     }

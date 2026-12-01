@@ -8,7 +8,10 @@ Writes to public/work/ and src/content/pages.json, alongside what prepare-assets
 Clips are in the portfolio's page units (each page is 4961 by 3508).
 """
 
+import hashlib
+import io
 import json
+import re
 from pathlib import Path
 
 import pymupdf
@@ -31,12 +34,17 @@ def embedded(xref: int) -> Image.Image:
     return Image.frombytes("RGB", (pix.width, pix.height), pix.samples)
 
 
-def render(page: int, clip: tuple[int, int, int, int], width: int) -> Image.Image:
+def render(page: int, clip: tuple[int, int, int, int], width: int, blank=()) -> Image.Image:
     p = doc[page - 1]
     rect = pymupdf.Rect(clip)
     zoom = width / rect.width
     pix = p.get_pixmap(matrix=pymupdf.Matrix(zoom, zoom), clip=rect, alpha=False)
-    return trim(Image.frombytes("RGB", (pix.width, pix.height), pix.samples))
+    im = Image.frombytes("RGB", (pix.width, pix.height), pix.samples)
+    # Whatever else on the page falls inside the clip, given in page units too.
+    for l, t, r, b in blank:
+        box = [round((v - o) * zoom) for v, o in ((l, clip[0]), (t, clip[1]), (r, clip[0]), (b, clip[1]))]
+        im.paste((255, 255, 255), (max(0, box[0]), max(0, box[1]), min(im.width, box[2]), min(im.height, box[3])))
+    return trim(im)
 
 
 def trim(im: Image.Image, pad: int = 24) -> Image.Image:
@@ -54,16 +62,23 @@ def save(slug: str, name: str, im: Image.Image, alt: str, kind: str, max_w: int 
     im = im.convert("RGB")
     if im.width > max_w:
         im = im.resize((max_w, round(im.height * max_w / im.width)), Image.LANCZOS)
-    im.save(out / f"{name}.webp", quality=80, method=6)
-    pages.setdefault(slug, {})[name] = {"src": f"/work/{slug}/{name}.webp", "width": im.width, "height": im.height, "alt": alt, "kind": kind}
+    # Named for what is in them, so a picture cut again never shows up stale from a browser's cache.
+    data = io.BytesIO()
+    im.save(data, "webp", quality=80, method=6)
+    file = f"{name}.{hashlib.sha1(data.getvalue()).hexdigest()[:8]}.webp"
+    for old in out.glob(f"{name}.*webp"):
+        if re.fullmatch(rf"{re.escape(name)}(\.[0-9a-f]{{8}})?\.webp", old.name):
+            old.unlink()
+    (out / file).write_bytes(data.getvalue())
+    pages.setdefault(slug, {})[name] = {"src": f"/work/{slug}/{file}", "width": im.width, "height": im.height, "alt": alt, "kind": kind}
 
 
 def photo(slug: str, name: str, xref: int, alt: str, kind: str = "render"):
     save(slug, name, embedded(xref), alt, kind)
 
 
-def drawing(slug: str, name: str, page: int, clip, alt: str, kind: str = "drawing", width: int = 2800):
-    save(slug, name, render(page, clip, width), alt, kind)
+def drawing(slug: str, name: str, page: int, clip, alt: str, kind: str = "drawing", width: int = 2800, blank=()):
+    save(slug, name, render(page, clip, width, blank), alt, kind)
 
 
 def video(slug: str, name: str, alt: str):
@@ -93,7 +108,7 @@ def main():
     drawing(m, "layout", 6, (230, 470, 3850, 2880), "Furniture layout", width=3400)
     photo(m, "concept-pottery", 20, "The potters' tables, for throwing, drying and curing")
     photo(m, "concept-cafe", 21, "The café, open to the workshop")
-    drawing(m, "sketch-trusses", 5,(250, 2300, 1650, 3120), "Studies of the trusses", "sketch", 2000)
+    drawing(m, "sketch-trusses", 5, (200, 2300, 1650, 3230), "Studies of the trusses", "sketch", 2000)
     drawing(m, "sketch-roof", 5, (2300, 2380, 4090, 3120), "The roof, in plan and in three dimensions", "sketch", 2000)
     photo(m, "view-bar", 44, "The café counter")
     photo(m, "view-lounge", 43, "Lounge below the stone wall")
@@ -102,16 +117,20 @@ def main():
     photo(m, "view-library", 63, "Reading room")
     photo(m, "view-hall", 64, "The workstations under the arches")
     photo(m, "view-shelves", 58, "Shelves beside the brick wall")
-    drawing(m, "section-bb", 8, (120, 2400, 4800, 3260), "Section B–B′, conference room to office lobby", width=3400)
+    # The roof over the stair rises past the key plan and the scale.
+    drawing(m, "section-bb", 8, (120, 2140, 4800, 3260), "Section B–B′, conference room to office lobby", width=3400,
+            blank=[(0, 0, 1550, 2420), (1700, 0, 2350, 2420)])
     photo(m, "view-reading", 73, "A long table between the shelves")
     photo(m, "view-arch", 70, "Through the arch")
     photo(m, "view-court", 69, "Lounge by the court")
-    drawing(m, "section-cc", 9, (250, 2300, 4800, 3270), "Section C–C′, through the banyan court", width=3400)
+    # The banyan rises above the section, up beside the scale and under the key plan.
+    drawing(m, "section-cc", 9, (250, 2040, 4800, 3270), "Section C–C′, through the courtyard", width=3400,
+            blank=[(0, 0, 700, 2200), (3250, 0, 4800, 2330)])
 
     lob = "light-of-bharat"
     photo(lob, "signage", 192, "The signboard today", "photo")
     drawing(lob, "existing-plan", 11, (2780, 1480, 4500, 3120), "The existing floor plan", width=1800)
-    drawing(lob, "sketch-concept", 12, (350, 750, 1650, 2450), "Concept sketches of the curved room", "sketch", 1600)
+    drawing(lob, "sketch-concept", 12, (350, 750, 1710, 2540), "Concept sketches of the curved room", "sketch", 1600)
     drawing(lob, "sketch-space", 12, (1900, 780, 3050, 2500), "The old and the new, side by side", "sketch", 1600)
     drawing(lob, "sketch-direction", 12, (3200, 950, 4650, 2300), "Planning the room for thirty", "sketch", 1600)
     drawing(lob, "layout", 13, (450, 680, 3100, 2960), "Furniture layout", width=2600)
@@ -120,23 +139,23 @@ def main():
 
     s = "shararat"
     drawing(s, "levels", 17, (300, 250, 1900, 2800), "The four levels, ground floor to mezzanine", "sketch", 1600)
-    drawing(s, "sketch-concept", 18, (380, 550, 1750, 2560), "Sketching the ground floor", "sketch", 1600)
+    drawing(s, "sketch-concept", 18, (380, 550, 1750, 2630), "Sketching the ground floor", "sketch", 1600)
     drawing(s, "sketch-space", 18, (1900, 550, 3200, 1800), "The existing structure, in three dimensions", "sketch", 1600)
     drawing(s, "sketch-direction", 18, (3200, 600, 4500, 2600), "The vaulted lounge, and its furniture", "sketch", 1600)
-    drawing(s, "plans-ground", 19, (300, 650, 2950, 2780), "Ground floor and mezzanine plans", width=3000)
+    drawing(s, "plans-ground", 19, (300, 650, 2950, 2850), "Ground floor and mezzanine plans", width=3000)
     photo(s, "view-jazz", 1819, "The lounge with the palm wallpaper")
     photo(s, "view-cowork", 1818, "The coworking bar")
     drawing(s, "plans-first", 20, (350, 420, 2950, 2650), "First floor and mezzanine plans", width=3000)
     photo(s, "view-open", 1823, "The open workspace on the first floor")
     photo(s, "view-intimate", 1822, "The long seat, for quieter work")
-    drawing(s, "section-aa", 21, (380, 250, 2250, 1650), "Section A–A′", width=2600)
+    drawing(s, "section-aa", 21, (380, 250, 2320, 1650), "Section A–A′", width=2600)
     drawing(s, "section-bb", 21, (380, 1750, 2250, 3200), "Section B–B′", width=2600)
     photo(s, "view-cigar", 1827, "The cigar bar")
     photo(s, "view-columns", 1826, "Between the columns")
     photo(s, "view-speakers", 1828, "The speaker wall")
     photo(s, "view-office", 1834, "The office lounge")
     photo(s, "view-pantry", 1835, "The pantry")
-    drawing(s, "section-cc", 22, (330, 1800, 3400, 3200), "Section C–C′", width=3400)
+    drawing(s, "section-cc", 22, (230, 1800, 3400, 3200), "Section C–C′", width=3400)
 
     (ROOT / "src/content/pages.json").write_text(json.dumps(pages, indent=1, ensure_ascii=False))
     print({k: len(v) for k, v in pages.items()})

@@ -55,8 +55,11 @@ export function Landing({ ready }: { ready: boolean }) {
     let shown = -1;
     // The card's box is its size in the ring; the row and the last card scale it.
     let ring = 0;
-    let rowW = 0;
-    let rowTop = 0;
+    // Where each card rests before the scroll moves it: its middle, and its width.
+    let restX: number[] = [];
+    let restY: number[] = [];
+    let restW = 0;
+    let ringY = 0;
     let drop = 0;
 
     const measure = () => {
@@ -70,25 +73,73 @@ export function Landing({ ready }: { ready: boolean }) {
       top = el.getBoundingClientRect().top + window.scrollY;
       height = el.offsetHeight;
 
+      // His name runs the width of the page: one line, or on a phone two, as wide as the longer.
+      nameEl.style.fontSize = "100px";
+      const nameW = nameEl.offsetWidth / 100;
+      const nameH = nameEl.offsetHeight / 100;
+      const bottom = vh - nameEl.offsetTop - nameEl.offsetHeight;
+      let size = (vw - gutter * 2) / nameW;
+
       ring = narrow ? Math.min(vw * 0.42, vh * 0.26) : Math.min(vw * 0.17, vh * 0.3, 300);
-      // On a phone the row runs off the right edge, as a row of things on a table would.
-      rowW = narrow ? (vw - gutter - gap * 2) / 2.55 : (vw - gutter * 2 - gap * 5) / 6;
-      rowTop = narrow ? header + 8 : Math.max(16, gutter * 0.35);
-      const rowBottom = rowTop + Math.max(...aspect.map((a) => rowW / a));
-      // The header starts under the row and rises to the top of the screen.
-      drop = narrow ? 0 : rowBottom + Math.min(Math.max(48, vh * 0.1), 120);
+      const tallest = Math.min(...aspect);
+      if (narrow) {
+        // Held upright, the cards lie whole in a block, three across on a tablet and two on a
+        // phone, whichever lets them be larger, a little above the middle of the space between the
+        // header and his name. Each row hangs from its top, so the square cards stand shorter.
+        const above = vh - bottom - size * nameH;
+        const margin = Math.max(24, vh * 0.03);
+        const room = above - header - margin * 2;
+        const layout = [3, 2]
+          .map((cols) => {
+            const rows = cards.length / cols;
+            const w = Math.min((vw - gutter * 2 - gap * (cols - 1)) / cols, ((room - gap * (rows - 1)) / rows) * tallest);
+            return { cols, rows, w };
+          })
+          .sort((x, y) => y.w - x.w)[0];
+        const { cols, rows, w } = layout;
+        const blockW = w * cols + gap * (cols - 1);
+        const blockH = (w / tallest) * rows + gap * (rows - 1);
+        const left = (vw - blockW) / 2;
+        const topY = header + margin + Math.max(0, (room - blockH) * 0.42);
+        restW = w;
+        restX = cards.map((_, i) => left + (i % cols) * (w + gap) + w / 2);
+        restY = cards.map((_, i) => topY + Math.floor(i / cols) * (w / tallest + gap) + w / aspect[i] / 2);
+        drop = 0;
+      } else {
+        let w = (vw - gutter * 2 - gap * 5) / 6;
+        const rowTop = Math.max(16, gutter * 0.35);
+        // The row, the header under it and his name, top to bottom. On a short screen, a phone on
+        // its side, the row and his name shrink together until they fit, and centre.
+        const space = Math.min(Math.max(48, vh * 0.1), 120);
+        const fixed = rowTop + space + header + 12 + bottom;
+        const fit = Math.min(1, (vh - fixed) / (w / tallest + size * nameH));
+        w *= fit;
+        size *= fit;
+        ring *= fit;
+        const left = (vw - w * 6 - gap * 5) / 2;
+        restW = w;
+        restX = cards.map((_, i) => left + i * (w + gap) + w / 2);
+        restY = cards.map((_, i) => rowTop + w / aspect[i] / 2);
+        // The header starts under the row and rises to the top of the screen.
+        drop = rowTop + w / tallest + space;
+      }
+      // The ring turns in the space between the header and his name, and never reaches his name:
+      // half its tallest card, grown a little by the perspective, and the cards' float.
+      const nameTop = vh - bottom - size * nameH;
+      ringY = (header + nameTop) / 2;
+      ring = Math.min(ring, (((nameTop - header) / 2 - 16 - vh * 0.1) * 2 * tallest) / 1.15);
+      nameEl.style.fontSize = `${size}px`;
+      nameEl.style.left = `${Math.max(gutter, (vw - size * nameW) / 2)}px`;
       cardRefs.current.forEach((card, i) => {
         card.style.width = `${ring}px`;
         card.style.height = `${ring / aspect[i]}px`;
       });
-
-      // His name runs the width of the page: one line, or on a phone two, as wide as the longer.
-      nameEl.style.fontSize = "100px";
-      nameEl.style.fontSize = `${((vw - gutter * 2) / nameEl.offsetWidth) * 100}px`;
       shown = -1;
     };
 
     const tick = () => {
+      // A frame can still come between leaving the page and this effect's clean-up.
+      if (!rule.current) return;
       // Past the landing it still settles at its end once, so a jump down the page leaves the
       // header at the top.
       const p = clamp((window.scrollY - top) / Math.max(1, height - vh));
@@ -106,7 +157,7 @@ export function Landing({ ready }: { ready: boolean }) {
       const turnT = still ? 0 : ease(span(p, 0.02, 0.7)) * Math.PI * 2;
       const close = ease(span(p, 0.56, 0.7));
       const cx = vw / 2;
-      const cy = mix(vh * (narrow ? 0.42 : 0.44), vh / 2, close);
+      const cy = mix(ringY, vh / 2, close);
       const rx = (narrow ? vw * 0.3 : Math.min(vw * 0.3, 470)) * (1 - close);
       const rz = rx * 0.9;
       const final = lastCard(vw, vh) / ring;
@@ -121,9 +172,9 @@ export function Landing({ ready }: { ready: boolean }) {
         const ringY = cy + lift[i] * vh * (1 - close);
         const ringZ = Math.cos(a) * rz - rz * 0.5 - i * 3 * close;
         const ringS = mix(1, final, close);
-        const rowX = gutter + i * (rowW + gap) + rowW / 2;
-        const rowY = rowTop + rowW / aspect[i] / 2;
-        const rowS = rowW / ring;
+        const rowX = restX[i];
+        const rowY = restY[i];
+        const rowS = restW / ring;
         const x = mix(rowX, ringX, rise);
         const yy = mix(rowY, ringY, rise);
         const z = mix(0, ringZ, rise);
@@ -158,7 +209,7 @@ export function Landing({ ready }: { ready: boolean }) {
     };
 
     measure();
-    // Boska arrives from Fontshare after the page does, and is wider than the fallback.
+    // The serif may arrive after the page does, and is wider than the fallback.
     document.fonts.ready.then(measure);
     document.fonts.addEventListener("loadingdone", measure);
     window.addEventListener("resize", measure);

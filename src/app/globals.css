@@ -18,7 +18,7 @@
   --z-cursor: 100;
 
   --serif: var(--font-serif), Georgia, serif;
-  /* Boska: his name on the landing, and the creed. */
+  /* Boska: "Feeling before form." in the creed. */
   --display: "Boska", var(--font-serif), Georgia, serif;
   --sans: var(--font-sans), system-ui, sans-serif;
 }
@@ -197,7 +197,13 @@ img {
   mix-blend-mode: difference;
   pointer-events: none;
   transform: translate3d(0, var(--header-drop, 0px), 0);
-  transition: opacity 1s 0.4s;
+  transition:
+    opacity 1s 0.4s,
+    translate 0.6s var(--out);
+}
+
+.header[data-away] {
+  translate: 0 -100%;
 }
 
 body:has(.loader) .header {
@@ -494,8 +500,8 @@ body:has(.loader) .header {
   margin: 0;
   display: flex;
   gap: 0.2em;
-  font-family: var(--display);
-  font-weight: 500;
+  font-family: var(--serif);
+  font-weight: 400;
   font-size: 14vw;
   line-height: 0.82;
   letter-spacing: -0.012em;
@@ -619,11 +625,11 @@ body:has(.loader) .header {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  font-family: var(--display);
+  font-family: var(--sans);
   font-weight: 500;
-  font-size: min(12vw, 18svh);
-  line-height: 0.92;
-  letter-spacing: -0.02em;
+  font-size: min(9vw, 15svh);
+  line-height: 0.96;
+  letter-spacing: -0.045em;
   white-space: nowrap;
   transform: translateY(52svh);
   will-change: transform;
@@ -1578,9 +1584,13 @@ body:has(.loader) .header {
   max-width: 42ch;
 }
 
+/* His first sketch as large as the screen allows, held beside the words while they scroll. */
 .opening__sketch {
+  position: sticky;
+  top: calc(var(--header) + 12px);
+  align-self: start;
   width: 100%;
-  max-height: 78svh;
+  max-height: calc(100svh - var(--header) - 24px);
   object-fit: contain;
 }
 
@@ -1670,9 +1680,38 @@ h3.chapter__title {
   object-fit: cover;
 }
 
+/* A drawing in a row of photographs keeps its edges: it sits whole in the shared frame. */
+.grid .figure--drawing img,
+.grid .figure--sketch img,
 .grid[data-whole="true"] .figure img {
   object-fit: contain;
   object-position: left bottom;
+}
+
+/* Sketches in columns: each column is its title, its sketch and its words, all hung from the top
+   of the row and centred on the sketch, so the words sit under the drawing they describe. A very
+   tall sketch stops short of the screen. */
+.sketches__column {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: clamp(20px, 2.2vw, 32px);
+  text-align: center;
+}
+
+.sketches__column .figure {
+  width: 100%;
+}
+
+.grid--sketches .figure img {
+  aspect-ratio: auto;
+  max-height: 78svh;
+  object-fit: contain;
+  object-position: center top;
+}
+
+.sketches__column .words {
+  justify-items: center;
 }
 
 /* A technical drawing runs the full width of the page, margin to margin. */
@@ -1728,6 +1767,29 @@ h3.chapter__title {
   text-wrap: balance;
 }
 
+/* Back to the projects on the home page: above the title, and again after the next project. */
+.project__back {
+  justify-self: start;
+  margin-bottom: clamp(20px, 2.4vw, 36px);
+  font-size: 14px;
+  color: var(--dusty);
+  transition: color 0.3s;
+}
+
+.project__back:hover {
+  color: var(--void);
+}
+
+.project__end {
+  display: grid;
+  gap: clamp(40px, 5vw, 72px);
+}
+
+.project__back--end {
+  margin: 0 var(--gutter);
+  font-size: 16px;
+}
+
 .next {
   display: grid;
   gap: 8px;
@@ -1768,17 +1830,22 @@ h3.chapter__title {
   }
 }
 
-/* On a phone, or any screen held upright, the landing's row runs off the edge and his name takes
-   two lines, as large as the longer one allows. See upright() in src/lib/landing.ts. */
-@media (max-width: 760px), (orientation: portrait) {
+/* On any screen held upright, the landing's cards lie in a block over his name. See upright() in
+   src/lib/landing.ts. On a phone his name takes two lines, as large as the longer one allows. */
+@media (orientation: portrait) {
   .landing {
     height: 500svh;
   }
 
   .landing__name {
+    bottom: max(14px, 2svh);
+  }
+}
+
+@media (orientation: portrait) and (max-width: 599px) {
+  .landing__name {
     flex-direction: column;
     gap: 0;
-    bottom: max(14px, 2svh);
   }
 
   .card__name {
@@ -1838,7 +1905,7 @@ h3.chapter__title {
 
   .creed__block {
     right: 14%;
-    font-size: 16vw;
+    font-size: 13vw;
   }
 
   .creed__block span:nth-child(2) {
@@ -2003,8 +2070,13 @@ h3.chapter__title {
   }
 
   .opening__sketch {
+    position: static;
     order: -1;
     max-height: 48svh;
+  }
+
+  .grid--sketches {
+    row-gap: 64px;
   }
 
   /* One column on a phone: each picture is followed by its own title and words, not all the

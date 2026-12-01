@@ -117,6 +117,32 @@ function Spread({ slug, chapter }: { slug: string; chapter: Chapter }) {
     case "columns": {
       const titled = chapter.columns.some((c) => c.title);
       const media = chapter.columns.flatMap((c) => c.media);
+      // Sketches differ too much in shape to share a frame. Each column runs on its own instead:
+      // title, sketch and words, one under the other, all from the top of the row.
+      const sketched = media.every((name) => ["drawing", "sketch"].includes(work[slug][name].kind));
+      if (sketched)
+        return (
+          <section className="chapter">
+            {chapter.title && <h2 className="chapter__title">{chapter.title}</h2>}
+            <div className="grid grid--sketches" style={{ "--count": chapter.columns.length } as CSSProperties}>
+              {chapter.columns.map((c, i) => (
+                <div key={i} className="sketches__column">
+                  {c.title && <h3 className="chapter__title">{c.title}</h3>}
+                  {c.media.map((name) => (
+                    <Figure key={name} slug={slug} name={name} sizes={`(max-width: 760px) 100vw, ${Math.round(100 / chapter.columns.length)}vw`} caption={false} />
+                  ))}
+                  {c.body.length > 0 && (
+                    <div className="words">
+                      {c.body.map((p) => (
+                        <p key={p}>{p}</p>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </section>
+        );
       return (
         <section className="chapter" data-pair>
           {chapter.title && <h2 className="chapter__title">{chapter.title}</h2>}
@@ -187,6 +213,9 @@ export default async function ProjectPage({ params }: Props) {
         {/* The opening spread: the name, the site and the brief beside his first sketch. */}
         <header className="opening">
           <div className="opening__words">
+            <Link href="/#work" className="project__back">
+              ← All projects
+            </Link>
             <h1 className="project__title">{project.title}</h1>
             <p className="project__subtitle">{project.subtitle}</p>
             {project.credit && <p className="project__credit">{project.credit}</p>}
@@ -216,10 +245,16 @@ export default async function ProjectPage({ params }: Props) {
           <Spread key={i} slug={slug} chapter={chapter} />
         ))}
 
-        <Link href={`/work/${next.slug}`} className="next">
-          <span>Next</span>
-          <span className="next__title">{next.title}</span>
-        </Link>
+        <nav className="project__end" aria-label="More projects">
+          <Link href={`/work/${next.slug}`} className="next">
+            <span>Next</span>
+            <span className="next__title">{next.title}</span>
+          </Link>
+          {/* Back to the home page, to the projects as they stand, to browse them or scroll on. */}
+          <Link href="/#work" className="project__back project__back--end">
+            ← All projects
+          </Link>
+        </nav>
       </article>
       <Footer />
     </>
