@@ -43,9 +43,9 @@
    "kind": "photo"
   },
   "site-map": {
-   "src": "/work/maatik/site-map.webp",
-   "width": 1374,
-   "height": 1787,
+   "src": "/work/maatik/site-map.044bfc13.webp",
+   "width": 3457,
+   "height": 4557,
    "alt": "IF BE in Ballard Estate",
    "kind": "drawing"
   },
@@ -66,9 +66,9 @@
    "kind": "video"
   },
   "layout": {
-   "src": "/work/maatik/layout.webp",
-   "width": 2400,
-   "height": 1570,
+   "src": "/work/maatik/layout.8ae33c00.webp",
+   "width": 3581,
+   "height": 2341,
    "alt": "Furniture layout",
    "kind": "drawing"
   },
@@ -122,9 +122,9 @@
    "kind": "render"
   },
   "section-aa": {
-   "src": "/work/maatik/section-aa.webp",
-   "width": 2400,
-   "height": 427,
+   "src": "/work/maatik/section-aa.2aadb5a7.webp",
+   "width": 3561,
+   "height": 633,
    "alt": "Section A–A′, entrance to storage",
    "kind": "drawing"
   },
@@ -150,9 +150,9 @@
    "kind": "render"
   },
   "section-bb": {
-   "src": "/work/maatik/section-bb.e247cad8.webp",
-   "width": 2400,
-   "height": 540,
+   "src": "/work/maatik/section-bb.8b1b7f80.webp",
+   "width": 3591,
+   "height": 806,
    "alt": "Section B–B′, conference room to office lobby",
    "kind": "drawing"
   },
@@ -178,9 +178,9 @@
    "kind": "render"
   },
   "section-cc": {
-   "src": "/work/maatik/section-cc.1ae24e34.webp",
-   "width": 2400,
-   "height": 676,
+   "src": "/work/maatik/section-cc.defe0b8a.webp",
+   "width": 3328,
+   "height": 937,
    "alt": "Section C–C′, through the courtyard",
    "kind": "drawing"
   }
@@ -194,9 +194,9 @@
    "kind": "photo"
   },
   "existing-plan": {
-   "src": "/work/light-of-bharat/existing-plan.webp",
-   "width": 1756,
-   "height": 1716,
+   "src": "/work/light-of-bharat/existing-plan.9629a1f9.webp",
+   "width": 3487,
+   "height": 3406,
    "alt": "The existing floor plan",
    "kind": "drawing"
   },
@@ -222,23 +222,23 @@
    "kind": "sketch"
   },
   "layout": {
-   "src": "/work/light-of-bharat/layout.webp",
-   "width": 2333,
-   "height": 2237,
+   "src": "/work/light-of-bharat/layout.e8e60502.webp",
+   "width": 3212,
+   "height": 3089,
    "alt": "Furniture layout",
    "kind": "drawing"
   },
   "section-aa": {
-   "src": "/work/light-of-bharat/section-aa.webp",
-   "width": 2400,
-   "height": 769,
+   "src": "/work/light-of-bharat/section-aa.d60d8a13.webp",
+   "width": 3561,
+   "height": 1134,
    "alt": "Section A–A1",
    "kind": "drawing"
   },
   "section-bb": {
-   "src": "/work/light-of-bharat/section-bb.webp",
-   "width": 2400,
-   "height": 829,
+   "src": "/work/light-of-bharat/section-bb.831d7299.webp",
+   "width": 3330,
+   "height": 1143,
    "alt": "Section B–B1",
    "kind": "drawing"
   }
@@ -273,9 +273,9 @@
    "kind": "sketch"
   },
   "plans-ground": {
-   "src": "/work/shararat/plans-ground.699353e5.webp",
-   "width": 2400,
-   "height": 2040,
+   "src": "/work/shararat/plans-ground.504f5a85.webp",
+   "width": 3466,
+   "height": 2948,
    "alt": "Ground floor and mezzanine plans",
    "kind": "drawing"
   },
@@ -294,9 +294,9 @@
    "kind": "render"
   },
   "plans-first": {
-   "src": "/work/shararat/plans-first.webp",
-   "width": 2400,
-   "height": 2024,
+   "src": "/work/shararat/plans-first.dd27bcf2.webp",
+   "width": 3480,
+   "height": 2934,
    "alt": "First floor and mezzanine plans",
    "kind": "drawing"
   },
@@ -315,16 +315,16 @@
    "kind": "render"
   },
   "section-aa": {
-   "src": "/work/shararat/section-aa.d60ac048.webp",
-   "width": 2400,
-   "height": 1698,
+   "src": "/work/shararat/section-aa.4deb71d0.webp",
+   "width": 3513,
+   "height": 2474,
    "alt": "Section A–A′",
    "kind": "drawing"
   },
   "section-bb": {
-   "src": "/work/shararat/section-bb.webp",
-   "width": 2400,
-   "height": 1789,
+   "src": "/work/shararat/section-bb.0a48e9c6.webp",
+   "width": 3390,
+   "height": 2521,
    "alt": "Section B–B′",
    "kind": "drawing"
   },
@@ -364,9 +364,9 @@
    "kind": "render"
   },
   "section-cc": {
-   "src": "/work/shararat/section-cc.ca6ea325.webp",
-   "width": 2400,
-   "height": 1036,
+   "src": "/work/shararat/section-cc.3df613ab.webp",
+   "width": 3576,
+   "height": 1542,
    "alt": "Section C–C′",
    "kind": "drawing"
   }

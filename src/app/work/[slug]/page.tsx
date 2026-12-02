@@ -26,7 +26,8 @@ function Figure({ slug, name, sizes, caption = true }: { slug: string; name: str
       {image.kind === "video" ? (
         <LoopVideo src={image.src} poster={image.poster!} label={image.alt} width={image.width} height={image.height} />
       ) : (
-        <Image src={image.src} alt={image.alt} width={image.width} height={image.height} sizes={sizes} />
+        // A drawing is served as it was cut: resizing and recompressing it blurs its fine text.
+        <Image src={image.src} alt={image.alt} width={image.width} height={image.height} sizes={sizes} unoptimized={image.kind === "drawing"} />
       )}
       {caption && <figcaption>{image.alt}</figcaption>}
     </figure>

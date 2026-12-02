@@ -20,6 +20,7 @@ from PIL import Image, ImageChops
 ROOT = Path(__file__).resolve().parent.parent
 PORTFOLIO = ROOT / "context" / "Dheer_Portfolio.pdf"
 PUBLIC = ROOT / "public"
+DRAWING_W = 3600
 
 doc = pymupdf.open(PORTFOLIO)
 pages: dict[str, dict[str, dict]] = {}
@@ -60,11 +61,15 @@ def save(slug: str, name: str, im: Image.Image, alt: str, kind: str, max_w: int 
     out = PUBLIC / "work" / slug
     out.mkdir(parents=True, exist_ok=True)
     im = im.convert("RGB")
+    # His technical drawings carry hairlines and small dimension text, which lossy compression
+    # smears. They are kept lossless, at twice the width of a large screen; line work stays small.
+    line = kind == "drawing"
+    max_w = DRAWING_W if line else max_w
     if im.width > max_w:
         im = im.resize((max_w, round(im.height * max_w / im.width)), Image.LANCZOS)
     # Named for what is in them, so a picture cut again never shows up stale from a browser's cache.
     data = io.BytesIO()
-    im.save(data, "webp", quality=80, method=6)
+    im.save(data, "webp", **(dict(lossless=True, quality=100, method=6) if line else dict(quality=80, method=6)))
     file = f"{name}.{hashlib.sha1(data.getvalue()).hexdigest()[:8]}.webp"
     for old in out.glob(f"{name}.*webp"):
         if re.fullmatch(rf"{re.escape(name)}(\.[0-9a-f]{{8}})?\.webp", old.name):
@@ -78,7 +83,8 @@ def photo(slug: str, name: str, xref: int, alt: str, kind: str = "render"):
 
 
 def drawing(slug: str, name: str, page: int, clip, alt: str, kind: str = "drawing", width: int = 2800, blank=()):
-    save(slug, name, render(page, clip, width, blank), alt, kind)
+    # The drawings are vector in the portfolio, so they are drawn straight at the size they are kept.
+    save(slug, name, render(page, clip, DRAWING_W if kind == "drawing" else width, blank), alt, kind)
 
 
 def video(slug: str, name: str, alt: str):

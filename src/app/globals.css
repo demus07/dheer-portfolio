@@ -514,7 +514,8 @@ body:has(.loader) .header {
 
 .landing__letter {
   display: block;
-  overflow: hidden;
+  /* Clipped above and below for the rise, never at the sides, where a glyph can overhang. */
+  clip-path: inset(0 -0.3em);
   padding-top: 0.06em;
   will-change: transform;
 }
@@ -693,7 +694,7 @@ body:has(.loader) .header {
 
 .creed__mask {
   display: block;
-  overflow: hidden;
+  clip-path: inset(0 -0.3em);
   padding: 0 0.08em 0.1em;
 }
 
@@ -1383,7 +1384,9 @@ body:has(.loader) .header {
 
 .footer__word {
   display: inline-block;
-  overflow: hidden;
+  /* Clipped above and below for the rise. At the sides the tight spacing lets the s and the k
+     reach past the word's box, so nothing is cut there. */
+  clip-path: inset(0 -0.3em);
   padding-bottom: 0.08em;
   vertical-align: top;
 }
@@ -1394,34 +1397,33 @@ body:has(.loader) .header {
 
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
-    .footer__road {
+    /* Timed by the whole footer coming up from the bottom of the screen. The page ends with the
+       footer, so the last of it lands exactly as you reach the end, at any screen size: timed by
+       the road alone, a tall screen ran out of page before "talk" had risen. */
+    .footer {
       view-timeline: --road block;
     }
 
     .footer__line {
       animation: road-draw linear both;
       animation-timeline: --road;
-      animation-range: entry 0% contain 20%;
+      animation-range: entry-crossing 0% entry-crossing 42%;
     }
 
     .footer__stop {
       animation: road-stop linear both;
       animation-timeline: --road;
-      animation-range: contain 16% contain 28%;
-    }
-
-    .footer {
-      timeline-scope: --road;
+      animation-range: entry-crossing 36% entry-crossing 54%;
     }
 
     .footer__word > span {
       animation: road-rise linear both;
       animation-timeline: --road;
-      animation-range: contain 22% contain 46%;
+      animation-range: entry-crossing 46% entry-crossing 84%;
     }
 
     .footer__word + .footer__word > span {
-      animation-range: contain 27% contain 51%;
+      animation-range: entry-crossing 54% entry-crossing 92%;
     }
   }
 }
